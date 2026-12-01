@@ -27,7 +27,7 @@ public:
     }
 
     Registry& operator=(Registry&& other) noexcept {
-        if(this != &other) {
+        if (this != &other) {
             gen = std::move(other.gen);
             count = other.count;
             IDs = std::move(other.IDs);
@@ -37,12 +37,15 @@ public:
         return *this;
     }
 
-    inline uint32_t create() {
-        const uint32_t ID = gen.getNewID();
-        locations.ensureCapacity(ID + 1u);
-        locations[ID] = count++;
-        IDs.add(ID);
-        return ID;
+    inline uint32_t* create(uint32_t amt = 1u) {
+        IDs.reserve(amt);
+        uint32_t* dst = IDs.data() + IDs.size() - amt;
+        gen.getNewIDs(amt, dst);
+        locations.ensureCapacity(dst[amt - 1u] + 1u);
+        for (uint32_t i = 0u; i < amt; i++) {
+            locations[dst[i]] = count++;
+        }
+        return dst;
     }
 
     inline bool remove(const uint32_t ID, uint32_t& loc) {
@@ -50,7 +53,7 @@ public:
         const uint32_t location = locations[ID];
         const uint32_t end = --count;
         bool out = false;
-        if(location != end) {
+        if (location != end) {
             const uint32_t endID = IDs[end];
             locations[endID] = location;
             IDs[location] = endID;

@@ -21,7 +21,7 @@ struct Storage {
     inline uint32_t add(T&& component, uint32_t entityID) noexcept {
         data.emplace(std::move(component));
         entitySet.add(entityID);
-        return reg.create();
+        return *reg.create();
     }
 
     inline void set(uint32_t componentID, T&& component) noexcept {

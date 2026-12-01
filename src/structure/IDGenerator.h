@@ -4,17 +4,13 @@
 #pragma once
 
 #include <cstdint>
-#include <climits>
 #include <structure/DynamicArray.h>
 
 struct IDGenerator {
 private:
     DynamicArray<uint64_t> words;
     uint32_t count = 0u;
-
-    inline uint32_t numberOfTrailingZeros64(uint64_t x) {
-        return x == 0ull ? 64u : __builtin_ctzll(x);
-    }
+    uint32_t head = 0u;
 
 public:
     struct Iterator {
@@ -69,7 +65,7 @@ public:
     }
 
     IDGenerator& operator=(IDGenerator&& other) noexcept {
-        if(this != &other) {
+        if (this != &other) {
             words = std::move(other.words);
             count = other.count;
             other.count = 0u;
@@ -79,18 +75,58 @@ public:
 
     uint32_t getNewID() {
         count++;
-        uint64_t word = ~words[0u];
-        uint32_t u = 0u;
+        uint32_t u = head >> 6u;
+        if (u == words.size()) {
+            words.add(0ull);
+        }
+        uint64_t word = (~words[u]) & (0xFFFFFFFFFFFFFFFFull << (head & 63u));
         while (true) {
-            if(word != 0ull) {
-                uint32_t off = numberOfTrailingZeros64(word);
+            if (word != 0ull) {
+                uint32_t off = __builtin_ctzll(word);
                 words[u] |= 1ull << off;
-                return (u << 6u) + off;
+                uint32_t ID = (u << 6u) + off;
+                head = ID + 1u;
+                return ID;
             }
             if (++u == words.size()) {
                 words.add(0ull);
                 words[u] |= 1ull;
-                return u << 6u;
+                uint32_t ID = u << 6u;
+                head = ID + 1u;
+                return ID;
+            }
+            word = ~words[u];
+        }
+    }
+
+    void getNewIDs(uint32_t amt, uint32_t* dst) {
+        uint32_t idx = 0u;
+        uint32_t u = head >> 6u;
+        if (u == words.size()) {
+            words.add(0ull);
+        }
+        uint64_t word = (~words[u]) & (0xFFFFFFFFFFFFFFFFull << (head & 63u));
+        while (idx < amt) {
+            if (word != 0ull) {
+                uint32_t off = __builtin_ctzll(word);
+                uint64_t mask = 1ull << off;
+                words[u] |= mask;
+                word &= ~mask;
+                uint32_t ID = (u << 6u) + off;
+                head = ID + 1u;
+                dst[idx++] = ID;
+                count++;
+                continue;
+            }
+            if (++u == words.size()) {
+                words.add(0ull);
+                words[u] |= 1ull;
+                word = 0xFFFFFFFFFFFFFFFEull;
+                uint32_t ID = u << 6u;
+                head = ID + 1u;
+                dst[idx++] = ID;
+                count++;
+                continue;
             }
             word = ~words[u];
         }
@@ -98,20 +134,21 @@ public:
 
     void free(uint32_t ID) {
         uint32_t u = ID >> 6u;
-        if(u >= words.size()) {
+        if (u >= words.size()) {
             return;
         }
         const uint64_t mask = 1ull << (ID & 63u);
         uint64_t& word = words[u];
-        if(mask & word) {
+        if (mask & word) {
             word ^= mask;
+            head = ID < head ? ID : head;
             count--;
         }
     }
 
     bool valid(uint32_t ID) {
         uint32_t u = ID >> 6u;
-        if(u >= words.size()) {
+        if (u >= words.size()) {
             return false;
         }
         const uint64_t mask = 1ull << (ID & 63u);

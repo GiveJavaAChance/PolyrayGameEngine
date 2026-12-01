@@ -145,7 +145,7 @@ public:
     uint32_t addMaterialInstance(uint32_t group, const T& instance) {
         PRVL_ASSERT(groups.reg.valid(group), "Invalid group ID")
         RenderGroup& rg = groups[group];
-        uint32_t materialID = rg.materialInstanceRegistry.create();
+        uint32_t materialID = *rg.materialInstanceRegistry.create();
         uint32_t location = rg.materialInstanceRegistry.locations[materialID];
         if (materialID != location) {
             uint8_t* dst = rg.materialInstanceBuffer.bufferMapping + location * sizeof(T);

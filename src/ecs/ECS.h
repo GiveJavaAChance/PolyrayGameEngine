@@ -402,7 +402,7 @@ public:
         componentCount[entityCount] = 0u;
         componentCapacity[entityCount] = initialCapacity;
         entityCount++;
-        return Entity(entityRegistry.create(), this);
+        return Entity(*entityRegistry.create(), this);
     }
 
     void deleteEntity(uint32_t entityID) {

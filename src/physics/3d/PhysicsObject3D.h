@@ -39,7 +39,7 @@ struct Storage<PhysicsObject3D> {
             component.acc.x, component.acc.y, component.acc.z,
             component.transformID);
         entitySet.add(entityID);
-        return reg.create();
+        return *reg.create();
     }
 
     inline void set(uint32_t componentID, PhysicsObject3D&& component) noexcept {

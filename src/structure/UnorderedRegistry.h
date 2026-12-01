@@ -5,7 +5,7 @@
 
 #include <structure/Registry.h>
 
-template<typename T>
+template <typename T>
 struct UnorderedRegistry {
     DynamicArray<T> arr;
     Registry reg;
@@ -13,25 +13,25 @@ struct UnorderedRegistry {
     UnorderedRegistry() noexcept {
     }
 
-    template<typename... Args>
+    template <typename... Args>
     inline uint32_t emplace(Args&&... args) {
         arr.emplace(args...);
-        return reg.create();
+        return *reg.create();
     }
 
     inline uint32_t add(const T& e) {
         arr.add(e);
-        return reg.create();
+        return *reg.create();
     }
 
     inline uint32_t add(T&& e) {
         arr.add(e);
-        return reg.create();
+        return *reg.create();
     }
 
     inline void remove(const uint32_t ID) {
         uint32_t loc;
-        if(reg.remove(ID, loc)) {
+        if (reg.remove(ID, loc)) {
             arr[loc] = std::move(arr[arr.size() - 1u]);
         }
         arr.removeEnd(1u);
